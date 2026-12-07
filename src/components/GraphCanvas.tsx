@@ -15,6 +15,7 @@ import {
   compileMathFn,
   distanceBetween,
   findClosedPolygons,
+  findEnclosedRegionAtPoint,
   findExtremaAndZeros,
   findIntersections,
   formatTick,
@@ -22,6 +23,7 @@ import {
   niceGridStep,
   numericalDerivative,
   pointInPolygon,
+  type EnclosedRegion,
   type GeometryShape,
   type NamedPoint,
   type PlotPoint,
@@ -113,6 +115,7 @@ export const GraphCanvas = memo(function GraphCanvas({
   const [manualY, setManualY] = useState("");
   const [copiedCoord, setCopiedCoord] = useState(false);
   const [selectedPolygonId, setSelectedPolygonId] = useState<string | null>(null);
+  const [selectedRegion, setSelectedRegion] = useState<EnclosedRegion | null>(null);
   const [axisHover, setAxisHover] = useState<"x" | "y" | null>(null);
   const [connectPreview, setConnectPreview] = useState<{
     from: NamedPoint;
@@ -175,10 +178,15 @@ export const GraphCanvas = memo(function GraphCanvas({
     [points, shapes]
   );
 
+  useEffect(() => {
+    setSelectedRegion(null);
+  }, [functions, points, shapes]);
+
   const selectedPolygon = useMemo(
     () => closedPolygons.find((p) => p.id === selectedPolygonId) ?? null,
     [closedPolygons, selectedPolygonId]
   );
+  const activeRegion = selectedPolygon ?? selectedRegion;
 
   const drawGraph = useCallback(() => {
     const canvas = canvasRef.current;
@@ -342,6 +350,32 @@ export const GraphCanvas = memo(function GraphCanvas({
       ctx.restore();
     }
 
+    // Selected curved / mixed enclosed region fill & area label
+    if (selectedRegion && !selectedPolygon && selectedRegion.vertices.length >= 3) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(toPxX(selectedRegion.vertices[0].x), toPxY(selectedRegion.vertices[0].y));
+      for (let i = 1; i < selectedRegion.vertices.length; i++) {
+        ctx.lineTo(
+          toPxX(selectedRegion.vertices[i].x),
+          toPxY(selectedRegion.vertices[i].y)
+        );
+      }
+      ctx.closePath();
+      ctx.fillStyle = "rgba(16, 185, 129, 0.22)";
+      ctx.fill();
+      ctx.strokeStyle = "#10B981";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      const cx = toPxX(selectedRegion.centroid.x);
+      const cy = toPxY(selectedRegion.centroid.y);
+      ctx.fillStyle = textMain;
+      ctx.font = "bold 12px 'JetBrains Mono', Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`S = ${Number(selectedRegion.area.toFixed(4))}`, cx, cy);
+      ctx.restore();
+    }
+
     // Closed polygons subtle fill (only selected polygon shows Area)
     for (const poly of closedPolygons) {
       if (poly.vertices.length < 3) continue;
@@ -372,6 +406,32 @@ export const GraphCanvas = memo(function GraphCanvas({
           cy
         );
       }
+      ctx.restore();
+    }
+
+    // Selected curved / mixed enclosed region fill & area label
+    if (selectedRegion && !selectedPolygon && selectedRegion.vertices.length >= 3) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(toPxX(selectedRegion.vertices[0].x), toPxY(selectedRegion.vertices[0].y));
+      for (let i = 1; i < selectedRegion.vertices.length; i++) {
+        ctx.lineTo(
+          toPxX(selectedRegion.vertices[i].x),
+          toPxY(selectedRegion.vertices[i].y)
+        );
+      }
+      ctx.closePath();
+      ctx.fillStyle = "rgba(16, 185, 129, 0.22)";
+      ctx.fill();
+      ctx.strokeStyle = "#10B981";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      const cx = toPxX(selectedRegion.centroid.x);
+      const cy = toPxY(selectedRegion.centroid.y);
+      ctx.fillStyle = textMain;
+      ctx.font = "bold 12px 'JetBrains Mono', Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`S = ${Number(selectedRegion.area.toFixed(4))}`, cx, cy);
       ctx.restore();
     }
 
@@ -478,6 +538,32 @@ export const GraphCanvas = memo(function GraphCanvas({
       ctx.restore();
     }
 
+    // Selected curved / mixed enclosed region fill & area label
+    if (selectedRegion && !selectedPolygon && selectedRegion.vertices.length >= 3) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(toPxX(selectedRegion.vertices[0].x), toPxY(selectedRegion.vertices[0].y));
+      for (let i = 1; i < selectedRegion.vertices.length; i++) {
+        ctx.lineTo(
+          toPxX(selectedRegion.vertices[i].x),
+          toPxY(selectedRegion.vertices[i].y)
+        );
+      }
+      ctx.closePath();
+      ctx.fillStyle = "rgba(16, 185, 129, 0.22)";
+      ctx.fill();
+      ctx.strokeStyle = "#10B981";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      const cx = toPxX(selectedRegion.centroid.x);
+      const cy = toPxY(selectedRegion.centroid.y);
+      ctx.fillStyle = textMain;
+      ctx.font = "bold 12px 'JetBrains Mono', Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`S = ${Number(selectedRegion.area.toFixed(4))}`, cx, cy);
+      ctx.restore();
+    }
+
     if (hoverInfo) {
       const px = toPxX(hoverInfo.x);
       const py = toPxY(hoverInfo.y);
@@ -495,6 +581,8 @@ export const GraphCanvas = memo(function GraphCanvas({
     intersections,
     closedPolygons,
     selectedPolygonId,
+    selectedPolygon,
+    selectedRegion,
     points,
     shapes,
     hoverInfo,
@@ -923,17 +1011,31 @@ export const GraphCanvas = memo(function GraphCanvas({
           }
           const moved = dragRef.current?.moved ?? false;
           if (dragRef.current) dragRef.current.active = false;
-          if (!moved) {
-            if (canvasRef.current && closedPolygons.length > 0) {
-              const rect = canvasRef.current.getBoundingClientRect();
-              const rx = (e.clientX - rect.left) / rect.width;
-              const ry = (e.clientY - rect.top) / rect.height;
-              const rawX = view.xMin + rx * (view.xMax - view.xMin);
-              const rawY = view.yMax - ry * (view.yMax - view.yMin);
-              const hitPoly = closedPolygons.find((poly) =>
-                pointInPolygon({ x: rawX, y: rawY }, poly.vertices)
+          if (!moved && canvasRef.current) {
+            const rect = canvasRef.current.getBoundingClientRect();
+            const rx = (e.clientX - rect.left) / rect.width;
+            const ry = (e.clientY - rect.top) / rect.height;
+            const rawX = view.xMin + rx * (view.xMax - view.xMin);
+            const rawY = view.yMax - ry * (view.yMax - view.yMin);
+            const hitPoly = closedPolygons.find((poly) =>
+              pointInPolygon({ x: rawX, y: rawY }, poly.vertices)
+            );
+            if (hitPoly) {
+              setSelectedPolygonId(hitPoly.id);
+              setSelectedRegion(null);
+            } else {
+              setSelectedPolygonId(null);
+              const activeFns = compiled
+                .filter((c) => c.visible && c.fn)
+                .map((c) => c.fn!);
+              const hitRegion = findEnclosedRegionAtPoint(
+                { x: rawX, y: rawY },
+                activeFns,
+                points,
+                shapes,
+                view
               );
-              setSelectedPolygonId(hitPoly ? hitPoly.id : null);
+              setSelectedRegion(hitRegion);
             }
           }
         }}
@@ -1223,8 +1325,8 @@ export const GraphCanvas = memo(function GraphCanvas({
         </div>
       )}
 
-      {/* Coordinate / Selected Polygon Area Badge */}
-      {(hoverInfo || selectedPolygon) && (
+      {/* Coordinate / Selected Polygon or Curved Region Area Badge */}
+      {(hoverInfo || activeRegion) && (
         <div
           className="absolute bottom-2 right-2 flex items-center gap-1.5 rounded-md px-2.5 py-1 font-mono-num text-xs shadow-sm"
           style={{
@@ -1235,7 +1337,9 @@ export const GraphCanvas = memo(function GraphCanvas({
           <span>
             {hoverInfo
               ? `${hoverInfo.label ? `${hoverInfo.label}: ` : ""}${coordText}`
-              : `S(${selectedPolygon!.label}) = ${Number(selectedPolygon!.area.toFixed(4))}`}
+              : selectedPolygon
+                ? `S(${selectedPolygon.label}) = ${Number(selectedPolygon.area.toFixed(4))}`
+                : `S = ${Number(activeRegion!.area.toFixed(4))}`}
           </span>
           <button
             type="button"
@@ -1243,7 +1347,7 @@ export const GraphCanvas = memo(function GraphCanvas({
               void copyText(
                 hoverInfo
                   ? coordText
-                  : String(Number(selectedPolygon!.area.toFixed(6)))
+                  : String(Number(activeRegion!.area.toFixed(6)))
               )
             }
             className="rounded p-0.5 cursor-pointer hover:opacity-80"

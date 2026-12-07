@@ -17,6 +17,7 @@ import {
   compileMathFn,
   distanceBetween,
   findClosedPolygons,
+  findEnclosedRegionAtPoint,
   findExtremaAndZeros,
   findIntersections,
   lineThroughPoints,
@@ -200,5 +201,59 @@ describe("Qalc Studio Smoke Tests", () => {
 
     fireEvent.click(screen.getByText("LaTeX / KaTeX"));
     expect(document.documentElement.getAttribute("data-font")).toBe("classical");
+  });
+
+  it("computes enclosed area for curves, lines, segments, and Ox fallback", () => {
+    const view = { xMin: -4, xMax: 4, yMin: -4, yMax: 4 };
+    const sq = compileMathFn("x^2", "rad")!;
+    const lin = compileMathFn("x", "rad")!;
+    const parDown = compileMathFn("2 - x^2", "rad")!;
+    const oxPar = compileMathFn("1 - x^2", "rad")!;
+
+    // 1. Curve + straight line: y = x^2 and y = x on [0, 1] -> area = 1/6
+    const rCurveLine = findEnclosedRegionAtPoint({ x: 0.5, y: 0.35 }, [sq, lin], [], [], view);
+    expect(rCurveLine).not.toBeNull();
+    expect(rCurveLine!.area).toBeCloseTo(1 / 6, 2);
+
+    // 2. Two curves: y = x^2 and y = 2 - x^2 on [-1, 1] -> area = 8/3
+    const rTwoCurves = findEnclosedRegionAtPoint({ x: 0, y: 1 }, [sq, parDown], [], [], view);
+    expect(rTwoCurves).not.toBeNull();
+    expect(rTwoCurves!.area).toBeCloseTo(8 / 3, 2);
+
+    // 3. Curve + Ox fallback: y = 1 - x^2 and y = 0 -> area = 4/3
+    const rCurveOx = findEnclosedRegionAtPoint({ x: 0, y: 0.4 }, [oxPar], [], [], view);
+    expect(rCurveOx).not.toBeNull();
+    expect(rCurveOx!.area).toBeCloseTo(4 / 3, 2);
+
+    // 4. Curve + user-drawn segment: y = x^2 and segment (-1,1)->(1,1) -> area = 4/3
+    const pts = [
+      { id: "p1", name: "A", x: -1, y: 1, color: "#fff" },
+      { id: "p2", name: "B", x: 1, y: 1, color: "#fff" },
+    ];
+    const segs = [
+      { id: "s1", kind: "segment" as const, pointAId: "p1", pointBId: "p2", color: "#fff" },
+    ];
+    const rCurveSeg = findEnclosedRegionAtPoint({ x: 0, y: 0.5 }, [sq], pts, segs, view);
+    expect(rCurveSeg).not.toBeNull();
+    expect(rCurveSeg!.area).toBeCloseTo(4 / 3, 2);
+
+    // 5. Self-intersecting bowtie quadrilateral splits into 2 separate triangles
+    const bowPts = [
+      { id: "a", name: "A", x: 0, y: 2, color: "#fff" },
+      { id: "b", name: "B", x: 0, y: 0, color: "#fff" },
+      { id: "c", name: "C", x: 2, y: 2, color: "#fff" },
+      { id: "d", name: "D", x: 2, y: 0, color: "#fff" },
+    ];
+    const bowSegs = [
+      { id: "s1", kind: "segment" as const, pointAId: "a", pointBId: "b", color: "#fff" },
+      { id: "s2", kind: "segment" as const, pointAId: "b", pointBId: "c", color: "#fff" },
+      { id: "s3", kind: "segment" as const, pointAId: "c", pointBId: "d", color: "#fff" },
+      { id: "s4", kind: "segment" as const, pointAId: "d", pointBId: "a", color: "#fff" },
+    ];
+    expect(findClosedPolygons(bowPts, bowSegs)).toHaveLength(0);
+    const leftTri = findEnclosedRegionAtPoint({ x: 0.3, y: 1 }, [], bowPts, bowSegs, view);
+    const rightTri = findEnclosedRegionAtPoint({ x: 1.7, y: 1 }, [], bowPts, bowSegs, view);
+    expect(leftTri?.area).toBeCloseTo(1, 2);
+    expect(rightTri?.area).toBeCloseTo(1, 2);
   });
 });
