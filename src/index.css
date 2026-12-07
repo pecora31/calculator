@@ -1,0 +1,182 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --font-sans: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
+}
+
+[data-font="classical"] {
+  --font-sans: 'KaTeX_Main', 'KaTeX_SansSerif', Georgia, serif;
+  --font-mono: 'KaTeX_Main', 'KaTeX_Typewriter', Georgia, serif;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+:root,
+[data-theme="dark"] {
+  --bg-base: #101010;
+  --bg-surface: #1C1C1C;
+  --bg-input: #161616;
+  --border: #2C2C2C;
+  --text-main: #F5F5F5;
+  --text-muted: #AFAFAF;
+  --primary-bg: #F5F5F5;
+  --primary-text: #101010;
+  --hover-surface: #262626;
+  --hover-win-btn: rgba(255, 255, 255, 0.16);
+  --input-focus: #FFFFFF;
+  --status-good: #10B981;
+  --status-fair: #F59E0B;
+  --status-bad: #EF4444;
+  --scrollbar-thumb: #3A3A3A;
+  --scrollbar-track: #141414;
+}
+
+[data-theme="light"] {
+  --bg-base: #E4E7EB;
+  --bg-surface: #F3F4F6;
+  --bg-input: #FFFFFF;
+  --border: #CBD2D9;
+  --text-main: #111827;
+  --text-muted: #374151;
+  --primary-bg: #18191C;
+  --primary-text: #FFFFFF;
+  --hover-surface: #D8DCE1;
+  --hover-win-btn: rgba(0, 0, 0, 0.12);
+  --input-focus: #18191C;
+  --status-good: #059669;
+  --status-fair: #D97706;
+  --status-bad: #DC2626;
+  --scrollbar-thumb: #B0B7C3;
+  --scrollbar-track: #E4E7EB;
+}
+
+[data-theme="vintage"] {
+  color-scheme: light;
+  --bg-base: #F3EDE0;
+  --bg-surface: #EAE1CE;
+  --bg-input: #FAF6EC;
+  --border: #CFC3AC;
+  --text-main: #2B231A;
+  --text-muted: #6A5D4D;
+  --primary-bg: #2B231A;
+  --primary-text: #FAF6EC;
+  --hover-surface: #DFD4BE;
+  --hover-win-btn: rgba(43, 35, 26, 0.12);
+  --input-focus: #2B231A;
+  --status-good: #15803D;
+  --status-fair: #B45309;
+  --status-bad: #B91C1C;
+  --scrollbar-thumb: #BCAE95;
+  --scrollbar-track: #F3EDE0;
+}
+
+.preload *,
+.preload *::before,
+.preload *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+html {
+  font-size: 19px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-base);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  .scroller {
+    scrollbar-width: auto;
+  }
+  .scroller::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scroller::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
+  .scroller::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
+.ui-control {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+/* Syntax highlighting tokens */
+[data-theme="dark"] .tok-fn { color: #60A5FA; }
+[data-theme="dark"] .tok-const { color: #F59E0B; }
+[data-theme="dark"] .tok-unit { color: #10B981; }
+[data-theme="dark"] .tok-op { color: #AFAFAF; }
+[data-theme="dark"] .tok-paren { color: #9CA3AF; }
+[data-theme="dark"] .tok-num { color: #F5F5F5; }
+
+[data-theme="light"] .tok-fn { color: #2563EB; }
+[data-theme="light"] .tok-const { color: #D97706; }
+[data-theme="light"] .tok-unit { color: #059669; }
+[data-theme="light"] .tok-op { color: #4B5563; }
+[data-theme="light"] .tok-paren { color: #6B7280; }
+[data-theme="light"] .tok-num { color: #111827; }
+
+.katex {
+  font-size: 1.05em;
+}
+
+@keyframes cursor-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.cursor-underline-bar {
+  animation: cursor-blink 1s step-end infinite;
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.anim-pop {
+  animation: popIn 100ms ease-out;
+}
+
+.smooth-btn {
+  transition: background-color 120ms ease, color 120ms ease;
+}
